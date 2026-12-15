@@ -8,6 +8,18 @@
 
 #include "../driver_vive.h"
 
+TEST(ViveDriver, TestLightcapTime24Rollover) {
+	// The same low 32 bits occur at startup and just after the IMU clock wraps.
+	const survive_long_timecode after_wrap = UINT64_C(0x100000010);
+	ASSERT_EQ(fix_time24(0xfffff0, 0x10), 0x00fffff0u);
+	ASSERT_EQ(fix_time24(0xfffff0, after_wrap), 0xfffffff0u);
+
+	// A lightcap sample can also lead the IMU across a 24-bit or 32-bit boundary.
+	ASSERT_EQ(fix_time24(0x10, 0x00fffff0u), 0x01000010u);
+	ASSERT_EQ(fix_time24(0x10, 0xfffffff0u), 0x10u);
+	return 0;
+}
+
 TEST(ViveDriver, TestWatchmanParsing) {
 
 	{

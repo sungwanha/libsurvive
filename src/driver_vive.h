@@ -110,6 +110,20 @@ typedef struct SurviveUSBInterface {
 	bool shutdown;
 } SurviveUSBInterface;
 
+static inline survive_timecode fix_time24(survive_timecode time24, survive_long_timecode refTime) {
+	// Keep the full IMU epoch so a 32-bit wrap is distinguishable from startup.
+	survive_long_timecode upper_ref = refTime & ~UINT64_C(0x00FFFFFF);
+	survive_timecode lower_ref = refTime & 0x00FFFFFFu;
+
+	if (lower_ref > time24 && lower_ref - time24 > (1 << 23u)) {
+		upper_ref += 0x01000000;
+	} else if (lower_ref < time24 && time24 - lower_ref > (1 << 23u) && upper_ref > 0) {
+		upper_ref -= 0x01000000;
+	}
+
+	return (survive_timecode)(upper_ref | time24);
+}
+
 SURVIVE_EXPORT void survive_dump_buffer(SurviveContext *ctx, const uint8_t *data, size_t length);
 SURVIVE_EXPORT void survive_data_cb(uint64_t time_received_us, SurviveUSBInterface *si);
 SURVIVE_EXPORT void survive_data_on_setup_write(SurviveObject *so, uint8_t bmRequestType, uint8_t bRequest,
